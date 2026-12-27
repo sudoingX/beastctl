@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>beastctl</title>
+<meta name="description" content="Light control room for the ROG Strix SCAR 18: the 810 LED lid, every key, the eye and the base light, with an exact simulator.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23131315'/><path d='M2 4v4l7 5h5z' fill='%23eceae6'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>beastctl</h1>
+  <p id="status" role="status">Looking for the laptop</p>
+  <button id="lid" role="switch" aria-checked="false"><i></i><span>Show on laptop</span></button>
+</header>
+
+<nav id="library" aria-label="Scenes and lid designs"></nav>
+
+<main>
+  <div id="view">
+    <canvas id="body"></canvas><canvas id="deck"></canvas><canvas id="light"></canvas>
+    <div id="zoom">
+      <button data-z="all" aria-pressed="true">Laptop</button>
+      <button data-z="lid">Lid</button>
+      <button data-z="deck">Keyboard</button>
+      <button data-z="close">Close up</button>
+    </div>
+    <div id="where" class="num"></div>
+  </div>
+  <div id="bar">
+    <div>
+      <button id="play">Pause</button>
+      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Frame">
+      <span id="frame" class="num"></span>
+    </div>
+    <div>
+      <input id="name" class="name" type="text" maxlength="60" aria-label="Name">
+      <button id="save">Save lid design</button>
+      <button id="save-scene">Save whole scene</button>
+      <span class="gap"></span>
+      <button id="undo" disabled>Undo</button>
+    </div>
+  </div>
+</main>
+
+<aside class="tools" aria-label="Lights">
+  <h2 class="first">Lights</h2>
+  <ul id="layers"></ul>
+
+  <section id="s-lid">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="text" aria-selected="true">Text</button>
+      <button role="tab" data-tab="draw">Draw</button>
+      <button role="tab" data-tab="image">Image</button>
+      <button role="tab" data-tab="merge">Merge</button>
+    </div>
+
+    <div class="pane" id="p-text">
+      <label class="f"><span>Text</span><input id="t-text" type="text" maxlength="40" placeholder="Type your name" autocomplete="off" spellcheck="false"></label>
+      <div><p class="hint">Size</p><div class="row" id="t-size"></div></div>
+      <div><p class="hint">Motion</p><div class="row" id="t-move"></div></div>
+      <label class="c"><input id="t-inv" type="checkbox">Dark letters on a lit band</label>
+      <p class="hint" id="t-fit"></p>
+    </div>
+
+    <div class="pane" id="p-draw" hidden>
+      <p class="hint">Click or drag on the lid. Each click is one real LED.</p>
+      <div class="row" id="d-mode"><button data-m="1" aria-pressed="true">Paint</button><button data-m="0">Erase</button></div>
+      <label class="f"><span>Brightness <b id="d-gv" class="num">100%</b></span><input id="d-g" type="range" min="10" max="100" value="100"></label>
+      <label class="c"><input id="d-big" type="checkbox">Wide brush, 7 LEDs</label>
+      <label class="c"><input id="d-all" type="checkbox">Paint every frame at once</label>
+      <div class="row"><button id="d-new">New blank</button><button id="d-dup">Add frame</button><button id="d-del">Delete frame</button></div>
+    </div>
+
+    <div class="pane" id="p-image" hidden>
+      <div id="drop" role="button" tabindex="0">Drop an image, a GIF or a painted template here, or click to pick one</div>
+      <input id="i-file" type="file" accept="image/*,.svg,.json" hidden>
+      <div id="i-ctl" class="pane" hidden>
+        <div class="row"><button data-a="fit">Whole lid</button><button data-a="0">Upright</button><button data-a="35">Along the band</button></div>
+        <label class="f"><span>Size <b id="i-sv" class="num"></b></span><input id="i-s" type="range" min="10" max="400" value="60"></label>
+        <label class="f"><span>Angle <b id="i-av" class="num"></b></span><input id="i-a" type="range" min="-180" max="180" value="35"></label>
+        <label class="f"><span>Move along the band</span><input id="i-t" type="range" min="-1600" max="1600" value="0"></label>
+        <label class="f"><span>Move across the band</span><input id="i-c" type="range" min="-500" max="500" value="0"></label>
+        <label class="f"><span>Contrast <b id="i-kv" class="num"></b></span><input id="i-k" type="range" min="50" max="400" value="120"></label>
+        <label class="c"><input id="i-inv" type="checkbox">Invert</label>
+      </div>
+    </div>
+
+    <div class="pane" id="p-merge" hidden>
+      <p class="hint">Click lid designs in the library to add them, click again to take them out. They play in this order as one loop.</p>
+      <div class="row" id="m-fill"></div>
+      <ol id="m-list"></ol>
+      <div><p class="hint">Between designs</p><div class="row" id="m-join"></div></div>
+      <label class="f"><span>Time per design <b id="m-hv" class="num"></b></span><input id="m-h" type="range" min="1" max="8" step="0.5" value="2.5"></label>
+      <button id="m-go">Show merged</button>
+      <p class="hint num" id="m-sum"></p>
+    </div>
+
+    <div class="pane split">
+      <label class="f"><span>Level <b id="o-lv" class="num"></b></span><input id="o-l" type="range" min="3" max="100" value="100"></label>
+      <label class="f"><span>Speed <b id="o-sv" class="num"></b></span><input id="o-s" type="range" min="-20" max="20" value="0"></label>
+    </div>
+  </section>
+
+  <section id="s-color" class="pane" hidden>
+    <p class="hint" id="c-part"></p>
+    <div class="row" id="c-fx"></div>
+    <div id="c-colors">
+      <div class="pair"><label><input id="c-a" type="color"><span>Color</span></label><label id="c-bw"><input id="c-b" type="color"><span>Second color</span></label></div>
+      <div id="c-sw"></div>
+    </div>
+    <label class="f"><span>Brightness <b id="c-lv" class="num"></b></span><input id="c-l" type="range" min="5" max="100"></label>
+    <label class="f" id="c-sw2"><span>Speed <b id="c-sv" class="num"></b></span><input id="c-s" type="range" min="-20" max="20"></label>
+    <div id="c-paint" class="pane">
+      <label class="c"><input id="c-p" type="checkbox"><span id="c-pl"></span></label>
+      <div class="row" id="c-groups"></div>
+      <button id="c-clear">Clear painted lights</button>
+    </div>
+    <div id="c-press" class="pane rule">
+      <div><p class="hint">When a key is pressed</p><div class="row" id="c-react"></div></div>
+      <div class="pair" id="c-rc"><label><input id="c-r" type="color"><span>Press color</span></label></div>
+      <p class="hint" id="c-rn"></p>
+    </div>
+    <div class="pane rule">
+      <p class="hint">Your own animation: a GIF or image, a set of painted templates, or JSON.</p>
+      <button id="k-pick">Import for keys, eye and base</button>
+      <input id="k-file" type="file" accept="image/*,.svg,.json" multiple hidden>
+      <p class="hint" id="k-say" hidden></p>
+    </div>
+    <p class="hint note" id="c-note" hidden></p>
+  </section>
+
+  <h2>Simulator only</h2>
+  <label class="f"><span>Room light <b id="o-rv" class="num"></b></span><input id="o-r" type="range" min="0" max="100" value="22"></label>
+
+  <h2>For artists</h2>
+  <div class="pane">
+    <p class="hint">Every light as its own named shape. Paint it in any vector app, keep the ids, then drop the SVG back on this page.</p>
+    <div class="row">
+      <button data-kit="lid">Lid template, SVG</button>
+      <button data-kit="deck">Keys, base and eye, SVG</button>
+      <button data-kit="png">Lid guide, PNG</button>
+      <button data-kit="deckpng">Keyboard guide, PNG</button>
+      <button data-kit="leds">LED positions, CSV</button>
+      <button data-kit="lamps">Key positions, CSV</button>
+      <button data-kit="clip">This lid design, JSON</button>
+      <button data-kit="lights">These key lights, JSON</button>
+    </div>
+  </div>
+</aside>
+
+<script src="geometry.js"></script>
+<script src="designs.js"></script>
+<script src="lights.js"></script>
+<script src="stage.js"></script>
+<script src="artists.js"></script>
+<script src="import.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

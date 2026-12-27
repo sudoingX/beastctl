@@ -1,0 +1,6 @@
+# Template. install.sh fills in @USER@ and @KEYBOARD@.
+# Lid controller: read and write, so frames can be checked by reading them back.
+# Keyboard controller: write only (0200), which is enough for the lights and does
+# not let anything read what is typed. --react makes it 0600 for this one user.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0b05", ATTRS{idProduct}=="193b", OWNER="@USER@", MODE="0600"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0b05", ATTRS{idProduct}=="19b6", OWNER="@USER@", MODE="@KEYBOARD@"

@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+*.log
+.cache/
+# Your own Windows USB captures. Reference material, not needed to run anything.
+captures/

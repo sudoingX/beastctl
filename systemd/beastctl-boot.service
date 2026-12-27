@@ -1,0 +1,14 @@
+# Template. install.sh --boot fills in @USER@ and copies the scripts, owned by root.
+[Unit]
+Description=beastctl boot setup (fan profile, keyboard color, lid)
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=BEAST_USER=@USER@
+ExecStart=/usr/local/lib/beastctl/scripts/beast-boot.sh
+StandardOutput=append:/var/log/beastctl-boot.log
+StandardError=append:/var/log/beastctl-boot.log
+
+[Install]
+WantedBy=multi-user.target

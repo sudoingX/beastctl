@@ -1,0 +1,11 @@
+# Template. install.sh fills in @ROOT@ and @FLAGS@. Runs as your user, no root.
+[Unit]
+Description=beastctl control room, port 7107
+
+[Service]
+ExecStart=/usr/bin/env python3 -B "@ROOT@/app/server.py" @FLAGS@
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
